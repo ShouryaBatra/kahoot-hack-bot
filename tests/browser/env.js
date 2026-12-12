@@ -34,8 +34,8 @@ window.TEST = (() => {
   }
 
   // ---- Settings for each mode ----
-  const settings = { autoClick: true, delayMin: 300, delayMax: 300, useAI: true, smarter: false, debug: false, panelHidden: false };
-  if (mode === "manual") settings.autoClick = false;
+  const settings = { highlight: true, useAI: true, smarter: false, debug: false, panelHidden: false };
+  if (mode === "nohighlight") settings.highlight = false;
   if (mode === "aifirst") settings.aiFirst = true;
   const store = { settings, aiKeySet: mode !== "shapes", apiKey: "sk-ant-SECRET-KEY-123" };
 

@@ -1,5 +1,6 @@
-/* Every rule is scoped under #kab-root, and form controls are reset, so Kahoot's
-   own styles can't change the panel and the panel can't change Kahoot's page. */
+/* Every panel rule is scoped under #kab-root, and form controls are reset, so Kahoot's
+   own styles can't change the panel. The only rules for Kahoot's page are the last
+   two: the marks main.js puts on Kahoot's answer boxes. */
 
 #kab-root {
   position: fixed;
@@ -459,34 +460,6 @@
   opacity: 0.5;
 }
 
-#kab-root .kab-delay {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  margin: 6px 0 0 42px;
-  font-size: 13px;
-  white-space: nowrap;
-}
-
-#kab-root.kab-manual .kab-delay {
-  display: none;
-}
-
-#kab-root .kab-nowrap {
-  white-space: nowrap;
-}
-
-#kab-root .kab-delay input {
-  width: 58px;
-  padding: 3px 5px;
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  border-radius: 6px;
-  background: #fff;
-  color: #1d1d1f;
-  font-size: 13px;
-}
-
 #kab-root .kab-ai-row {
   display: flex;
   align-items: baseline;
@@ -495,4 +468,18 @@
   margin-top: 8px;
   font-size: 12px;
   color: #d9c8ff;
+}
+
+/* Kahoot's answer boxes: the right one glows, the others fade. */
+[data-kab-mark="right"] {
+  outline: 4px solid #fff !important;
+  outline-offset: -4px !important;
+  box-shadow: 0 0 0 4px #22c55e, 0 0 24px 6px rgba(74, 222, 128, 0.9) !important;
+  opacity: 1 !important;
+  filter: none !important;
+}
+
+[data-kab-mark="other"] {
+  opacity: 0.25 !important;
+  filter: grayscale(0.6) !important;
 }

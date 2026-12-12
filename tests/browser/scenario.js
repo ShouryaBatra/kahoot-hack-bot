@@ -1,7 +1,8 @@
 "use strict";
 // Plays a fake game against the real content scripts and checks what they do.
 // Each question: intro (text, no choices) at 0 s, choices at 2 s, answer boxes at
-// 3 s, reveal at 5.5 s. Results go into #results as PASS / FAIL lines.
+// 3 s, reveal at 5.5 s. Results go into #results as PASS / FAIL lines. The fake answer
+// boxes count every click they get, to check the bot never clicks them.
 
 (async () => {
   const { mode, serverSends, log, fixtures } = window.TEST;
@@ -21,8 +22,11 @@
   // The game opens its connection, as Kahoot's code would.
   new WebSocket("wss://fake.kahoot.it/cometd/123456");
 
-  const clicks = [];
+  const clicks = []; // any click on Kahoot's boxes; the bot must never make one
   let submitted = 0;
+  // The boxes on the fake screen that the bot marked as right, by position.
+  const marked = () => [...game.querySelectorAll('[data-kab-mark="right"]')].map((el) => Number(el.dataset.functionalSelector.slice(7)));
+  const faded = () => game.querySelectorAll('[data-kab-mark="other"]').length;
 
   function boxes(choices, multi) {
     game.replaceChildren(
@@ -65,9 +69,12 @@
     round.beforeBoxes = { intro: text(".kab-intro"), lines: text(".kab-lines"), source: text(".kab-source"), notes: text(".kab-notes"), tone: panel().querySelector(".kab-answer").dataset.tone };
     await at(t0 + 3000);
     if (shown.length && block.type !== "jumble") boxes(withText ? shown : shown.map(() => ""), block.type === "multiple_select_quiz");
+    await at(t0 + 3400);
+    round.marked = marked();
+    round.faded = faded();
     if (options.during) await options.during(t0);
     await at(t0 + 5400);
-    round.afterClick = { lines: text(".kab-lines"), source: text(".kab-source"), notes: text(".kab-notes"), timing: text(".kab-timing") };
+    round.later = { lines: text(".kab-lines"), source: text(".kab-source"), notes: text(".kab-notes"), timing: text(".kab-timing"), marked: marked() };
     round.clicks = clicks.slice(before).map((c) => c.pos);
     await at(t0 + 5500);
     const reveal = block.type === "open_ended" ? { correctAnswers: block.choices.map((c) => c.answer) } : { correctChoices: correctPositions };
@@ -90,20 +97,21 @@
     check("searched once, with the first question's text", log.searches.length === 1 && log.searches[0] === "What is the capital of France?", log.searches);
     check("picked the quiz whose total matches, not the decoy listed first", log.quizLoads.includes(quiz.uuid) && text(".kab-current-title") === quiz.title, text(".kab-current-title"));
     check("the AI was never needed", log.ai.length === 0, log.ai.length);
-    check("slide: nothing to answer, not clicked", slide.beforeBoxes.intro.includes("Info slide") && slide.clicks.length === 0, slide.beforeBoxes);
+    check("slide: nothing to answer, nothing glows", slide.beforeBoxes.intro.includes("Info slide") && slide.marked.length === 0, slide.beforeBoxes);
     check("France: '3. Paris' shown before the boxes", france.beforeBoxes.lines === line(france.correctPositions[0], "Paris"), france.beforeBoxes.lines);
     check("France: labelled as found automatically", france.beforeBoxes.source === `Found automatically: ${quiz.title}`, france.beforeBoxes.source);
-    check("France: clicked the shuffled box once", sameSet(france.clicks, france.correctPositions), france.clicks);
+    check("France: the shuffled right box glows and the other 3 fade", sameSet(france.marked, france.correctPositions) && france.faded === 3, [france.marked, france.faded]);
+    check("France: the panel says the right box glows", france.later.notes.includes("The right box glows on Kahoot's screen."), france.later.notes);
     check("France: a textless message after the reveal isn't a new question", france.afterReveal.question === "What is the capital of France?", france.afterReveal.question);
-    check("France: timing shows the head start", /Answer ready \d+\.\d s before the boxes/.test(france.afterClick.timing), france.afterClick.timing);
-    check("true/false: clicked the right box", sameSet(sun.clicks, sun.correctPositions), sun.clicks);
-    check("multi-select: clicked every right box, then Submit", sameSet(colours.clicks, colours.correctPositions) && submitted === 1, { clicks: colours.clicks, submitted });
-    check("puzzle: shows the order, clicks nothing", jumble.beforeBoxes.intro.startsWith("Correct order") && jumble.clicks.length === 0, jumble.beforeBoxes);
-    check("type answer: shows the text, clicks nothing", typed.beforeBoxes.lines.includes("Au") && typed.clicks.length === 0, typed.beforeBoxes);
+    check("France: timing shows the head start", /Answer ready \d+\.\d s before the boxes/.test(france.later.timing), france.later.timing);
+    check("true/false: the right box glows", sameSet(sun.marked, sun.correctPositions), sun.marked);
+    check("multi-select: every right box glows", sameSet(colours.marked, colours.correctPositions) && colours.later.notes.includes("The right boxes glow"), [colours.marked, colours.later.notes]);
+    check("puzzle: shows the order", jumble.beforeBoxes.intro.startsWith("Correct order") && jumble.later.notes.includes("Drag them into this order yourself."), jumble);
+    check("type answer: shows the text", typed.beforeBoxes.lines.includes("Au") && typed.later.notes.includes("Type it yourself."), typed.beforeBoxes);
     check("slider: shows the value", slider.beforeBoxes.lines === "8", slider.beforeBoxes.lines);
-    check("poll: no right answer, not clicked", survey.beforeBoxes.intro.includes("poll") && survey.clicks.length === 0, survey.beforeBoxes);
+    check("poll: no right answer, nothing glows", survey.beforeBoxes.intro.includes("poll") && survey.marked.length === 0 && survey.faded === 0, survey);
     check("same question text twice: told apart by the choices", nike.beforeBoxes.lines === line(nike.correctPositions[0], "Nike") && heinz.beforeBoxes.lines === line(heinz.correctPositions[0], "Heinz"), [nike.beforeBoxes.lines, heinz.beforeBoxes.lines]);
-    check("two right answers: says any is right, clicks one", prime.beforeBoxes.intro === "Any of these is right:" && prime.clicks.length === 1 && prime.correctPositions.includes(prime.clicks[0]), prime);
+    check("two right answers: says any is right, both glow", prime.beforeBoxes.intro === "Any of these is right:" && sameSet(prime.marked, prime.correctPositions), prime);
   }
 
   if (mode === "ai") {
@@ -114,21 +122,21 @@
     const sunAgain = await play(2, 29000, { order: ["True", "False"] });
 
     check("France: the AI's answer shown before the boxes", france.beforeBoxes.lines === line(france.correctPositions[0], "Paris") && france.beforeBoxes.source.startsWith("AI guess (Haiku 5.5"), france.beforeBoxes);
-    check("France: clicked, because auto-click is on", sameSet(france.clicks, france.correctPositions), france.clicks);
+    check("France: the AI's answer glows", sameSet(france.marked, france.correctPositions), france.marked);
     check("the AI's message lists the choices by letter", /Choices:\nA\. Madrid\nB\. Berlin\nC\. Paris\nD\. Rome\nReply with only the letter/.test(log.ai[0] || ""), log.ai[0]);
-    check("a wrong AI answer is still clicked, then marked wrong", sun.clicks.length === 1 && !sun.correctPositions.includes(sun.clicks[0]) && sun.afterReveal.notes.includes("The AI was wrong"), sun);
+    check("a wrong AI answer still glows, then is marked wrong", sun.marked.length === 1 && !sun.correctPositions.includes(sun.marked[0]) && sun.afterReveal.notes.includes("The AI was wrong"), sun);
     check("the poll isn't sent to the AI", !log.ai.some((p) => p.includes("enjoy")), log.ai);
     check("type answer: the AI's text is shown", typed.beforeBoxes.lines === "Au", typed.beforeBoxes.lines);
     check("the score counts right and wrong", typed.afterReveal.score === "AI right 2 of 3 this game", typed.afterReveal.score);
-    check("a question seen before uses the revealed answer, without the AI", log.ai.length === 3 && sameSet(sunAgain.clicks, sunAgain.correctPositions) && sunAgain.beforeBoxes.source === "Remembered from an earlier game", { ai: log.ai.length, sunAgain });
+    check("a question seen before uses the revealed answer, without the AI", log.ai.length === 3 && sameSet(sunAgain.marked, sunAgain.correctPositions) && sunAgain.beforeBoxes.source === "Remembered from an earlier game", { ai: log.ai.length, sunAgain });
     check("the connection is warmed when a question starts", log.warm > 0, log.warm);
   }
 
   if (mode === "late") {
-    // The AI answers at 2.3 s (wrongly), the slow search finds the quiz at 2.9 s, the click is at 3.3 s.
+    // The AI answers at 2.3 s (wrongly), the slow search finds the quiz at 2.9 s, the boxes appear at 3 s.
     const france = await play(1, 1000);
     check("the AI answered first", log.ai.length === 1, log.ai.length);
-    check("the found quiz replaced the AI's wrong answer before the click", sameSet(france.clicks, france.correctPositions) && france.afterClick.source.startsWith("Found automatically"), france);
+    check("the found quiz replaced the AI's wrong answer, and its box glows", sameSet(france.marked, france.correctPositions) && france.later.source.startsWith("Found automatically"), france);
   }
 
   if (mode === "aifirst") {
@@ -142,23 +150,23 @@
     check("France: the AI's answer is shown, not the quiz's", france.beforeBoxes.source.startsWith("AI guess (Haiku 5.5") && !france.beforeBoxes.lines.includes("Paris"), france.beforeBoxes);
     check("France: the quiz's answer is shown as a check", france.beforeBoxes.notes.includes(`The found quiz says: ${france.correctPositions[0] + 1}. Paris`), france.beforeBoxes.notes);
     check("France: the box turns yellow when they disagree", france.beforeBoxes.tone === "warn", france.beforeBoxes.tone);
-    check("France: the AI's answer is clicked, even though it's wrong", france.clicks.length === 1 && !france.correctPositions.includes(france.clicks[0]), france.clicks);
-    check("true/false: says the quiz agrees, and clicks the right box", sun.beforeBoxes.notes.includes("The found quiz agrees.") && sun.beforeBoxes.tone === "ai" && sameSet(sun.clicks, sun.correctPositions), sun);
-    check("multi-select: the AI failed, so the quiz's answer is clicked", colours.beforeBoxes.notes.includes("Showing the quiz's answer instead") && colours.beforeBoxes.source.startsWith("Found automatically") && sameSet(colours.clicks, colours.correctPositions) && submitted === 1, colours);
+    check("France: the AI's answer glows, even though it's wrong", france.marked.length === 1 && !france.correctPositions.includes(france.marked[0]), france.marked);
+    check("true/false: says the quiz agrees, and the right box glows", sun.beforeBoxes.notes.includes("The found quiz agrees.") && sun.beforeBoxes.tone === "ai" && sameSet(sun.marked, sun.correctPositions), sun);
+    check("multi-select: the AI failed, so the quiz's answers glow", colours.beforeBoxes.notes.includes("Showing the quiz's answer instead") && colours.beforeBoxes.source.startsWith("Found automatically") && sameSet(colours.marked, colours.correctPositions), colours);
     check("the score counts the AI's answers", colours.afterReveal.score === "AI right 1 of 2 this game", colours.afterReveal.score);
   }
 
-  if (mode === "manual") {
+  if (mode === "nohighlight") {
     const france = await play(1, 1000, {
       during: async (t0) => {
         await at(t0 + 3500);
-        check("with auto-click off, nothing was clicked", clicks.length === 0, clicks);
-        check("with auto-click off, it says to click yourself", text(".kab-notes").includes("Click it yourself."), text(".kab-notes"));
-        panel().querySelector('input[data-setting="autoClick"]').click(); // turn it on mid-question
+        check("with highlighting off, Kahoot's boxes are left alone", !game.querySelector("[data-kab-mark]"), game.innerHTML);
+        check("with highlighting off, the panel still shows the answer", text(".kab-lines").endsWith("Paris"), text(".kab-lines"));
+        panel().querySelector('input[data-setting="highlight"]').click(); // turn it on mid-question
       },
     });
-    check("turning auto-click on mid-question clicks the answer", sameSet(france.clicks, france.correctPositions), france.clicks);
-    check("the setting is saved", window.TEST.store.settings.autoClick === true, window.TEST.store.settings);
+    check("turning highlighting on mid-question makes the right box glow", sameSet(france.later.marked, france.correctPositions), france.later.marked);
+    check("the setting is saved", window.TEST.store.settings.highlight === true, window.TEST.store.settings);
   }
 
   if (mode === "shapes") {
@@ -176,7 +184,7 @@
     const france = await play(1, 3000, { noText: true, order: ["Berlin", "Paris", "Rome", "Madrid"] });
     const nike = await play(8, 10000, { noText: true, order: ["Apple", "Nike", "Adidas", "Puma"] });
     check("no text: the answer comes from the question number", france.beforeBoxes.lines === line(1, "Paris") && france.beforeBoxes.notes.includes("Matched by question number"), france.beforeBoxes);
-    check("no text: the right box is clicked", sameSet(france.clicks, [1]) && sameSet(nike.clicks, [1]), [france.clicks, nike.clicks]);
+    check("no text: the right box glows", sameSet(france.marked, [1]) && sameSet(nike.marked, [1]), [france.marked, nike.marked]);
     check("no AI key and no text: the AI isn't asked", log.ai.length === 0, log.ai.length);
   }
 
@@ -206,6 +214,7 @@
   }
 
   check("the API key never appears in the page", !document.documentElement.outerHTML.includes("SECRET"));
+  check("the bot never clicked Kahoot's boxes or Submit", clicks.length === 0 && submitted === 0, { clicks, submitted });
 
   const out = document.getElementById("results");
   out.textContent = results.join("\n");

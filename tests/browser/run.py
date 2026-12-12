@@ -21,7 +21,7 @@ import threading
 
 EXTENSION = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 CHROME = os.environ.get("CHROME", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
-MODES = ["found", "ai", "late", "aifirst", "manual", "shapes", "noframes", "layout"]
+MODES = ["found", "ai", "late", "aifirst", "nohighlight", "shapes", "noframes", "layout"]
 # The France question in "found" mode: the answer is up, the boxes have just appeared.
 SHOTS = {"answer": ("found", 11200), "aifirst": ("aifirst", 3950), "layout": ("layout", 400)}
 

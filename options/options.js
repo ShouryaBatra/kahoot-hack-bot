@@ -2,7 +2,7 @@
 // The options page: the API key and the AI settings. Settings live in
 // chrome.storage.local under "settings", shared with the panel on kahoot.it.
 
-const DEFAULTS = { autoClick: true, delayMin: 600, delayMax: 1000, useAI: true, aiFirst: false, smarter: false, debug: false, panelHidden: false };
+const DEFAULTS = { highlight: true, useAI: true, aiFirst: false, smarter: false, debug: false, panelHidden: false };
 
 const keyInput = document.getElementById("api-key");
 const keyStatus = document.getElementById("key-status");

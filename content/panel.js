@@ -43,18 +43,9 @@ const KAB_PANEL_HTML = `
     <section class="kab-section">
       <h2 class="kab-title">Settings</h2>
       <label class="kab-switch">
-        <input type="checkbox" data-setting="autoClick"><span class="kab-track"></span>
-        <span class="kab-label">Click answers automatically</span>
+        <input type="checkbox" data-setting="highlight"><span class="kab-track"></span>
+        <span class="kab-label">Highlight the answer on the boxes</span>
       </label>
-      <div class="kab-delay">
-        <span class="kab-label">Click delay</span>
-        <span class="kab-nowrap">
-          <input type="number" min="0" max="20000" step="100" data-setting="delayMin" aria-label="Shortest click delay in milliseconds">
-          to
-          <input type="number" min="0" max="20000" step="100" data-setting="delayMax" aria-label="Longest click delay in milliseconds">
-          ms
-        </span>
-      </div>
       <label class="kab-switch">
         <input type="checkbox" data-setting="useAI"><span class="kab-track"></span>
         <span class="kab-label">Ask the AI when no quiz is found</span>
@@ -169,14 +160,6 @@ function kabCreatePanel(handlers) {
   for (const input of root.querySelectorAll("input[type=checkbox][data-setting]")) {
     input.addEventListener("change", () => handlers.onSettings({ [input.dataset.setting]: input.checked }));
   }
-  const delayInputs = root.querySelectorAll("input[type=number][data-setting]");
-  for (const input of delayInputs) {
-    input.addEventListener("change", () => {
-      let [min, max] = [...delayInputs].map((el) => Math.min(Math.max(Math.round(Number(el.value) || 0), 0), 20000));
-      if (min > max) [min, max] = [max, min];
-      handlers.onSettings({ delayMin: min, delayMax: max });
-    });
-  }
 
   // ---- Search ----
   let searchRun = 0;
@@ -259,12 +242,7 @@ function kabCreatePanel(handlers) {
 
   function setSettings(settings, aiKeySet) {
     root.classList.toggle("kab-closed", Boolean(settings.panelHidden));
-    root.classList.toggle("kab-manual", !settings.autoClick);
-    for (const input of root.querySelectorAll("input[data-setting]")) {
-      if (document.activeElement === input) continue;
-      if (input.type === "checkbox") input.checked = Boolean(settings[input.dataset.setting]);
-      else input.value = String(settings[input.dataset.setting]);
-    }
+    for (const input of root.querySelectorAll("input[data-setting]")) input.checked = Boolean(settings[input.dataset.setting]);
     ui.smarter.classList.toggle("kab-dim", !settings.useAI);
     ui.aiFirst.classList.toggle("kab-dim", !settings.useAI);
     if (!aiKeySet) ui.aiStatus.textContent = "No API key yet.";

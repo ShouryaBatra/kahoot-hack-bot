@@ -190,8 +190,9 @@ function kabFindBlock(quiz, frame) {
 }
 
 // ---- Answers -----------------------------------------------------------------------------
-// An answer is { kind, lines: [{ pos, text }], clicks: [pos], submit, anyOf, texts, value, warning }.
-// pos is the box (0-based) on this player's screen, or -1 when not known yet.
+// An answer is { kind, lines: [{ pos, text }], boxes: [pos], anyOf, texts, value, warning }.
+// pos is the box (0-based) on this player's screen, or -1 when not known yet. boxes are
+// the right boxes, highlighted on Kahoot's screen (for anyOf, any one of them is right).
 
 function kabAnswerFromBlock(block, frame) {
   const screenKeys = (frame.choices || []).map(kabKey);
@@ -220,22 +221,21 @@ function kabAnswerFromBlock(block, frame) {
     case "single":
     case "multi": {
       const correct = block.choices.filter((c) => c.correct);
-      if (!correct.length) return { kind, lines: [], clicks: [], warning: "The quiz marks no answer as right." };
+      if (!correct.length) return { kind, lines: [], boxes: [], warning: "The quiz marks no answer as right." };
       const lines = place(correct);
-      const clicks = kind === "multi" ? lines.map((l) => l.pos) : [lines[0].pos];
-      return { kind, lines, clicks, submit: kind === "multi", anyOf: kind === "single" && lines.length > 1, warning };
+      return { kind, lines, boxes: lines.map((l) => l.pos), anyOf: kind === "single" && lines.length > 1, warning };
     }
     case "order":
       // A puzzle's choices are stored in the right order.
-      return { kind, lines: place(block.choices), clicks: [], warning };
+      return { kind, lines: place(block.choices), boxes: [], warning };
     case "typed":
-      return { kind, texts: block.choices.map((c) => c.text).filter(Boolean), clicks: [] };
+      return { kind, texts: block.choices.map((c) => c.text).filter(Boolean), boxes: [] };
     case "slider": {
       const range = block.range || {};
-      return { kind, value: range.correct, tolerance: Number(range.tolerance) || 0, clicks: [] };
+      return { kind, value: range.correct, tolerance: Number(range.tolerance) || 0, boxes: [] };
     }
     default:
-      return { kind, clicks: [] };
+      return { kind, boxes: [] };
   }
 }
 
@@ -337,24 +337,24 @@ function kabParseAiReply(frame, reply) {
     case "single": {
       let pos = kabLettersIn(text, choices.length)[0];
       if (pos === undefined) pos = kabChoiceByText(text, choices);
-      return pos >= 0 ? { kind: "single", lines: [line(pos)], clicks: [pos] } : null;
+      return pos >= 0 ? { kind: "single", lines: [line(pos)], boxes: [pos] } : null;
     }
     case "multi": {
       const picked = [...new Set(kabLettersIn(text, choices.length))].sort((a, b) => a - b);
-      return picked.length ? { kind: "multi", lines: picked.map(line), clicks: picked, submit: true } : null;
+      return picked.length ? { kind: "multi", lines: picked.map(line), boxes: picked } : null;
     }
     case "order": {
       const order = kabLettersIn(text, choices.length);
       const complete = order.length === choices.length && new Set(order).size === choices.length;
-      return complete ? { kind: "order", lines: order.map(line), clicks: [] } : null;
+      return complete ? { kind: "order", lines: order.map(line), boxes: [] } : null;
     }
     case "typed": {
       const answer = text.split("\n")[0].replace(/^["'“”]+|["'“”.]+$/gu, "").trim();
-      return answer ? { kind: "typed", texts: [answer], clicks: [] } : null;
+      return answer ? { kind: "typed", texts: [answer], boxes: [] } : null;
     }
     case "slider": {
       const m = text.replace(/,/g, "").match(/-?\d+(?:\.\d+)?/);
-      return m ? { kind: "slider", value: Number(m[0]), tolerance: 0, clicks: [] } : null;
+      return m ? { kind: "slider", value: Number(m[0]), tolerance: 0, boxes: [] } : null;
     }
   }
   return null;
@@ -388,14 +388,13 @@ function kabAnswerFromCache(frame, saved) {
       const positions = (saved.keys || []).map((k) => keys.indexOf(k));
       if (!positions.length || positions.some((p) => p < 0)) return null;
       const lines = positions.map((pos) => ({ pos, text: choices[pos] }));
-      if (saved.kind === "order") return { kind: "order", lines, clicks: [] };
-      if (saved.kind === "multi") return { kind: "multi", lines, clicks: positions, submit: true };
-      return { kind: "single", lines, clicks: [positions[0]], anyOf: lines.length > 1 };
+      if (saved.kind === "order") return { kind: "order", lines, boxes: [] };
+      return { kind: saved.kind, lines, boxes: positions, anyOf: saved.kind === "single" && lines.length > 1 };
     }
     case "typed":
-      return saved.texts && saved.texts.length ? { kind: "typed", texts: saved.texts, clicks: [] } : null;
+      return saved.texts && saved.texts.length ? { kind: "typed", texts: saved.texts, boxes: [] } : null;
     case "slider":
-      return Number.isFinite(saved.value) ? { kind: "slider", value: saved.value, tolerance: 0, clicks: [] } : null;
+      return Number.isFinite(saved.value) ? { kind: "slider", value: saved.value, tolerance: 0, boxes: [] } : null;
   }
   return null;
 }
@@ -407,11 +406,9 @@ function kabAnswerFromReveal(frame, reveal) {
     const positions = reveal.correctChoices.filter((p) => p < choices.length && choices[p]);
     if (!positions.length) return null;
     const lines = positions.map((pos) => ({ pos, text: choices[pos] }));
-    return frame.kind === "multi"
-      ? { kind: "multi", lines, clicks: positions, submit: true }
-      : { kind: "single", lines, clicks: [positions[0]], anyOf: lines.length > 1 };
+    return { kind: frame.kind, lines, boxes: positions, anyOf: frame.kind === "single" && lines.length > 1 };
   }
-  if (frame.kind === "typed" && reveal.correctAnswers.length) return { kind: "typed", texts: reveal.correctAnswers, clicks: [] };
+  if (frame.kind === "typed" && reveal.correctAnswers.length) return { kind: "typed", texts: reveal.correctAnswers, boxes: [] };
   return null;
 }
 
@@ -420,8 +417,8 @@ function kabAnswerWasRight(answer, reveal) {
   if (!answer) return null;
   if ((answer.kind === "single" || answer.kind === "multi") && reveal.correctChoices.length) {
     const right = new Set(reveal.correctChoices);
-    if (answer.kind === "multi") return answer.clicks.length === right.size && answer.clicks.every((p) => right.has(p));
-    return right.has(answer.clicks[0]);
+    if (answer.kind === "multi") return answer.boxes.length === right.size && answer.boxes.every((p) => right.has(p));
+    return right.has(answer.boxes[0]);
   }
   if (answer.kind === "typed" && reveal.correctAnswers.length) {
     const accepted = reveal.correctAnswers.map(kabKey);

@@ -70,7 +70,7 @@ test("a question is found by its text even when the choices are shuffled", () =>
   assert.equal(hit.block.index, 1);
   const answer = q.kabAnswerFromBlock(hit.block, f);
   assert.deepEqual(plain(answer.lines), [{ pos: 2, text: "Paris" }]);
-  assert.deepEqual(plain(answer.clicks), [2]);
+  assert.deepEqual(plain(answer.boxes), [2]);
 });
 
 test("questions with the same text are told apart by their choices", () => {
@@ -96,7 +96,7 @@ test("with no text at all, the question number is used, with or without slides",
   const hit = q.kabFindBlock(mixed, withSlides);
   assert.equal(hit.by, "number");
   assert.equal(hit.block.index, 1);
-  assert.deepEqual(plain(q.kabAnswerFromBlock(hit.block, withSlides).clicks), [1]); // the quiz's own order
+  assert.deepEqual(plain(q.kabAnswerFromBlock(hit.block, withSlides).boxes), [1]); // the quiz's own order
 
   const skippingSlides = q.kabReadFrame({ type: "quiz", questionIndex: 0, totalGameBlockCount: 10 });
   assert.equal(q.kabFindBlock(mixed, skippingSlides).block.index, 1);
@@ -105,13 +105,12 @@ test("with no text at all, the question number is used, with or without slides",
 test("answers for every kind of question", () => {
   const multi = q.kabFindBlock(mixed, frame("Which of these are primary colours of light?", ["Green", "Blue", "Yellow", "Red"], { type: "multiple_select_quiz" }));
   const multiAnswer = q.kabAnswerFromBlock(multi.block, frame("x", ["Green", "Blue", "Yellow", "Red"]));
-  assert.deepEqual(plain(multiAnswer.clicks), [3, 1, 0]);
-  assert.equal(multiAnswer.submit, true);
+  assert.deepEqual(plain(multiAnswer.boxes), [3, 1, 0]);
 
   const jumbleFrame = frame("Order these from smallest to largest", ["100", "1", "1000", "10"], { type: "jumble" });
   const jumble = q.kabAnswerFromBlock(q.kabFindBlock(mixed, jumbleFrame).block, jumbleFrame);
   assert.deepEqual(plain(jumble.lines.map((l) => l.pos)), [1, 3, 0, 2]);
-  assert.deepEqual(plain(jumble.clicks), []);
+  assert.deepEqual(plain(jumble.boxes), []);
 
   const typedFrame = frame("Type the chemical symbol for gold", [], { type: "open_ended" });
   assert.deepEqual(plain(q.kabAnswerFromBlock(q.kabFindBlock(mixed, typedFrame).block, typedFrame).texts), ["Au", "AU"]);
@@ -123,7 +122,7 @@ test("answers for every kind of question", () => {
   const prime = q.kabAnswerFromBlock(q.kabFindBlock(mixed, primeFrame).block, primeFrame);
   assert.equal(prime.anyOf, true);
   assert.deepEqual(plain(prime.lines.map((l) => l.pos)), [2, 0]);
-  assert.deepEqual(plain(prime.clicks), [2]);
+  assert.deepEqual(plain(prime.boxes), [2, 0]); // either is right, so both are highlighted
 });
 
 test("the quiz that matches the game's total wins; a quiz without the question is left out", () => {
@@ -169,16 +168,16 @@ test("the AI's message lists choices by letter and asks for the right format", (
 
 test("the AI's reply becomes boxes, and anything odd is rejected", () => {
   const f = frame("Capital of France?", ["Berlin", "Paris", "Rome", "Madrid"]);
-  assert.deepEqual(plain(q.kabParseAiReply(f, "B").clicks), [1]);
-  assert.deepEqual(plain(q.kabParseAiReply(f, " b. ").clicks), [1]);
-  assert.deepEqual(plain(q.kabParseAiReply(f, "Answer: C").clicks), [2]);
-  assert.deepEqual(plain(q.kabParseAiReply(f, "Paris").clicks), [1]); // named by text
+  assert.deepEqual(plain(q.kabParseAiReply(f, "B").boxes), [1]);
+  assert.deepEqual(plain(q.kabParseAiReply(f, " b. ").boxes), [1]);
+  assert.deepEqual(plain(q.kabParseAiReply(f, "Answer: C").boxes), [2]);
+  assert.deepEqual(plain(q.kabParseAiReply(f, "Paris").boxes), [1]); // named by text
   assert.equal(q.kabParseAiReply(f, "F"), null); // no sixth choice
   assert.equal(q.kabParseAiReply(f, "I'm not sure"), null);
   assert.equal(q.kabParseAiReply(f, ""), null);
 
   const multi = frame("Q", ["a", "b", "c", "d"], { numberOfAnswersAllowed: 4 });
-  assert.deepEqual(plain(q.kabParseAiReply(multi, "D, A, A").clicks), [0, 3]);
+  assert.deepEqual(plain(q.kabParseAiReply(multi, "D, A, A").boxes), [0, 3]);
 
   const order = frame("Q", ["w", "x", "y", "z"], { type: "jumble" });
   assert.deepEqual(plain(q.kabParseAiReply(order, "C, A, D, B").lines.map((l) => l.pos)), [2, 0, 3, 1]);
@@ -195,7 +194,7 @@ test("remembered answers survive shuffled choices", () => {
   assert.equal(q.kabCacheKey(first), q.kabCacheKey(later));
   const saved = plain(q.kabAnswerToCache(q.kabParseAiReply(first, "B")));
   const again = q.kabAnswerFromCache(later, saved);
-  assert.deepEqual(plain(again.clicks), [3]);
+  assert.deepEqual(plain(again.boxes), [3]);
   assert.equal(q.kabAnswerFromCache(frame("Capital of France?", ["Lyon", "Nice"]), saved), null);
 });
 

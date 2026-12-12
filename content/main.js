@@ -1,12 +1,11 @@
 "use strict";
 // Ties it together on kahoot.it: reads the game messages that socket.js passes on,
 // finds the quiz, asks the AI when there's no quiz (or always, with aiFirst), shows the
-// answer in the panel, and clicks it when auto-click is on. Runs from document_start so no message is missed.
+// answer in the panel, and highlights it on Kahoot's answer boxes. Runs from
+// document_start so no message is missed.
 
 const KAB_DEFAULTS = {
-  autoClick: true,
-  delayMin: 600,
-  delayMax: 1000,
+  highlight: true, // make the right box glow and fade the others
   useAI: true,
   aiFirst: false, // the AI answers even when there's a quiz; the quiz's answer is then a check
   smarter: false,
@@ -150,7 +149,6 @@ function kabOnQuestion(frame, at) {
       kab.score = { right: 0, judged: 0 };
       kab.searched.clear();
     }
-    kabCancelClick(r);
     r = kab.round = {
       seq: ++kab.seq,
       index: frame.index,
@@ -165,7 +163,7 @@ function kabOnQuestion(frame, at) {
       choicesAt: 0,
       boxesAt: 0,
       answerAt: 0,
-      answer: null, // the answer shown and clicked
+      answer: null, // the answer shown and highlighted
       source: "",
       how: "",
       quizAnswer: null, // the quiz's answer, if a quiz has this question
@@ -174,7 +172,6 @@ function kabOnQuestion(frame, at) {
       recall: null,
       aiAnswer: null,
       aiRight: null,
-      click: { state: "" },
       revealed: false,
       notInPick: false,
       timingLogged: false,
@@ -200,7 +197,6 @@ function kabOnReveal(frame) {
   const r = kab.round;
   if (!r || r.revealed) return;
   r.revealed = true;
-  kabCancelClick(r);
   const asked = kabRoundFrame(r);
   if (r.aiAnswer) {
     const right = kabAnswerWasRight(r.aiAnswer, frame);
@@ -261,7 +257,7 @@ function kabAiPending(r) {
   return !state || state === "looking" || state === "asking";
 }
 
-// Chooses the answer the panel shows and auto-click uses. Normally the quiz's answer
+// Chooses the answer the panel shows and highlights. Normally the quiz's answer
 // wins, since it's always right. With aiFirst, the AI's (or a remembered) answer wins,
 // and the quiz's answer is used only if the AI can't answer.
 function kabPickAnswer(r) {
@@ -403,7 +399,10 @@ function kabClearQuiz() {
   else kabRender();
 }
 
-// ---- Clicking ------------------------------------------------------------------------------------
+// ---- Highlighting the answer on Kahoot's boxes --------------------------------------------------
+// Kahoot's answer buttons ignore clicks that don't come from a real mouse or finger
+// (they check event.isTrusted), so the bot never clicks. It marks the boxes instead:
+// panel.css makes the right ones glow and fades the others. You click.
 
 function kabFindBoxes() {
   const boxes = new Map();
@@ -415,16 +414,20 @@ function kabFindBoxes() {
   return boxes;
 }
 
-function kabFindSubmit() {
-  const tagged = document.querySelector('[data-functional-selector="multi-select-submit-button"]');
-  if (tagged && !tagged.closest("#kab-root")) return tagged;
-  return [...document.querySelectorAll("button")].find((b) => !b.closest("#kab-root") && /^submit$/i.test(b.textContent.trim())) || null;
+// The boxes to make glow, or null to leave Kahoot's boxes alone.
+function kabRightBoxes(r) {
+  if (!kab.settings.highlight || !r || r.revealed) return null;
+  const answer = r.answer;
+  if (!answer || !answer.boxes || !answer.boxes.length || answer.boxes.some((p) => p < 0)) return null;
+  return new Set(answer.boxes);
 }
 
-function kabCancelClick(r) {
-  if (!r || !r.click) return;
-  if (r.click.timer) clearTimeout(r.click.timer);
-  if (r.click.state === "waiting") r.click = { state: "" };
+function kabMarkBoxes(boxes, right) {
+  for (const [pos, el] of boxes) {
+    const mark = right ? (right.has(pos) ? "right" : "other") : "";
+    if (mark && el.getAttribute("data-kab-mark") !== mark) el.setAttribute("data-kab-mark", mark);
+    else if (!mark && el.hasAttribute("data-kab-mark")) el.removeAttribute("data-kab-mark");
+  }
 }
 
 function kabLoop() {
@@ -438,6 +441,7 @@ function kabLoop() {
     return;
   }
   const r = kab.round;
+  kabMarkBoxes(boxes, kabRightBoxes(r));
   if (!r || r.revealed) return;
   if (boxes.size && !r.boxesAt) {
     r.boxesAt = Date.now();
@@ -447,58 +451,6 @@ function kabLoop() {
     r.timingLogged = true;
     console.info("[kahoot-bot] timing", { question: r.index, choicesBeforeBoxesMs: r.choicesAt ? r.boxesAt - r.choicesAt : null, answerBeforeBoxesMs: r.boxesAt - r.answerAt, source: r.source });
   }
-  kabMaybeClick(r, boxes);
-}
-
-function kabMaybeClick(r, boxes) {
-  if (r.click.state || !kab.settings.autoClick || !boxes.size) return;
-  const answer = r.answer;
-  if (!answer || !answer.clicks || !answer.clicks.length || answer.clicks.some((p) => p < 0)) return;
-  const min = Math.max(0, Number(kab.settings.delayMin) || 0);
-  const max = Math.max(min, Number(kab.settings.delayMax) || 0);
-  const delay = min + Math.random() * (max - min);
-  r.click = { state: "waiting", timer: setTimeout(() => kabClick(r), delay) };
-  kabRender();
-}
-
-function kabSleep(ms) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-async function kabClick(r) {
-  if (r !== kab.round || r.revealed) return;
-  if (!kab.settings.autoClick) {
-    r.click = { state: "" };
-    kabRender();
-    return;
-  }
-  const answer = r.answer; // the best answer now: a found quiz may have replaced the AI's
-  const boxes = kabFindBoxes();
-  const targets = (answer && answer.clicks ? answer.clicks : []).map((pos) => boxes.get(pos));
-  if (!targets.length || targets.some((el) => !el)) {
-    r.click = { state: "failed" };
-    kabRender();
-    return;
-  }
-  r.click = { state: "clicking" };
-  if (answer.submit) {
-    for (const el of targets) {
-      if (r !== kab.round || r.revealed) return;
-      el.click();
-      await kabSleep(150);
-    }
-    const submit = kabFindSubmit();
-    if (!submit) {
-      r.click = { state: "no-submit" };
-      kabRender();
-      return;
-    }
-    submit.click();
-  } else {
-    targets[0].click();
-  }
-  r.click = { state: "clicked" };
-  kabRender();
 }
 
 // ---- What the panel shows ----------------------------------------------------------------------------
@@ -552,27 +504,16 @@ function kabQuizNote(r) {
   return says ? { text: `${quizName} says: ${says}`, agrees } : null;
 }
 
-function kabClickNote(r, answer) {
-  if (!answer.clicks || !answer.clicks.length) {
-    if (answer.kind === "order") return "Puzzles aren't clicked. Drag them into this order yourself.";
-    if (answer.kind === "typed") return "Type it yourself.";
-    if (answer.kind === "slider") return "Set the slider yourself.";
-    return "";
-  }
-  if (answer.clicks.some((p) => p < 0)) return "The box number shows when the choices appear.";
-  if (!kab.settings.autoClick) return "Click it yourself.";
-  switch (r.click.state) {
-    case "waiting":
-    case "clicking":
-      return "Clicking…";
-    case "clicked":
-      return "Clicked.";
-    case "failed":
-      return "Couldn't find the answer box. Click it yourself.";
-    case "no-submit":
-      return "Picked the answers but couldn't find Submit. Click Submit yourself.";
-  }
-  return r.revealed ? "" : "Clicks when the answer boxes appear.";
+// What to do with the answer on Kahoot's screen.
+function kabHowNote(r, answer) {
+  if (answer.kind === "order") return "Drag them into this order yourself.";
+  if (answer.kind === "typed") return "Type it yourself.";
+  if (answer.kind === "slider") return "Set the slider yourself.";
+  if (!answer.boxes || !answer.boxes.length) return "";
+  if (answer.boxes.some((p) => p < 0)) return "The box number shows when the choices appear.";
+  if (!kab.settings.highlight || r.revealed) return "";
+  const which = answer.boxes.length > 1 ? "The right boxes glow" : "The right box glows";
+  return r.boxesAt ? `${which} on Kahoot's screen.` : `${which} when the answer boxes appear.`;
 }
 
 function kabView() {
@@ -633,8 +574,8 @@ function kabView() {
       if (quizNote.agrees === false) view.tone = "warn";
     }
     if (r.how === "number") view.notes.push("Matched by question number. It's wrong if the host shuffled the questions or answers.");
-    const clickNote = kabClickNote(r, answer);
-    if (clickNote) view.notes.push(clickNote);
+    const howNote = kabHowNote(r, answer);
+    if (howNote) view.notes.push(howNote);
   } else {
     const recall = r.recall || {};
     if (kab.finding) view.notes.push("Looking for the quiz…");
