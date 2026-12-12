@@ -1,0 +1,498 @@
+/* Every rule is scoped under #kab-root, and form controls are reset, so Kahoot's
+   own styles can't change the panel and the panel can't change Kahoot's page. */
+
+#kab-root {
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  z-index: 2147483647;
+  width: 320px;
+  max-width: calc(100vw - 24px);
+  font: 400 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: #fff;
+  text-align: left;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+#kab-root,
+#kab-root *,
+#kab-root *::before,
+#kab-root *::after {
+  box-sizing: border-box;
+}
+
+#kab-root [hidden] {
+  display: none !important;
+}
+
+#kab-root div,
+#kab-root section,
+#kab-root ol,
+#kab-root ul,
+#kab-root li,
+#kab-root h2,
+#kab-root form,
+#kab-root label,
+#kab-root span {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-transform: none;
+  letter-spacing: normal;
+  width: auto;
+  height: auto;
+  min-width: 0;
+  max-width: none;
+  float: none;
+  box-shadow: none;
+}
+
+#kab-root ol,
+#kab-root ul {
+  list-style: none;
+}
+
+#kab-root button,
+#kab-root input {
+  margin: 0;
+  width: auto;
+  min-width: 0;
+  max-width: none;
+  height: auto;
+  min-height: 0;
+  font: inherit;
+  line-height: normal;
+  color: inherit;
+  text-transform: none;
+  letter-spacing: normal;
+  text-shadow: none;
+  box-shadow: none;
+  transform: none;
+  float: none;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+#kab-root button {
+  cursor: pointer;
+  border: 0;
+  background: none;
+  padding: 0;
+  text-align: inherit;
+}
+
+#kab-root button:focus-visible,
+#kab-root input:focus-visible {
+  outline: 2px solid #ffd54f;
+  outline-offset: 2px;
+}
+
+/* ---- Open and closed ---- */
+
+#kab-root .kab-fab {
+  display: none;
+  margin-left: auto;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: #46178f;
+  color: #fff;
+  font-weight: 700;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+}
+
+#kab-root.kab-closed .kab-fab {
+  display: block;
+}
+
+#kab-root.kab-closed .kab-panel {
+  display: none;
+}
+
+#kab-root .kab-panel {
+  display: block;
+  max-height: calc(100vh - 24px);
+  overflow-y: auto;
+  border-radius: 12px;
+  background: #26104d;
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.45);
+  padding: 10px 12px 12px;
+}
+
+#kab-root .kab-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+#kab-root .kab-name {
+  font-weight: 800;
+  font-size: 15px;
+}
+
+#kab-root .kab-hide {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  font-size: 20px;
+  line-height: 28px;
+  text-align: center;
+  color: #d9c8ff;
+}
+
+#kab-root .kab-hide:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+/* ---- Answer box ---- */
+
+#kab-root .kab-answer {
+  display: block;
+  border-radius: 10px;
+  background: #fff;
+  color: #1d1d1f;
+  padding: 10px 12px;
+  border-left: 6px solid #8e8e93;
+}
+
+#kab-root .kab-answer[data-tone="quiz"] {
+  border-left-color: #26890c;
+}
+
+#kab-root .kab-answer[data-tone="ai"] {
+  border-left-color: #1368ce;
+}
+
+#kab-root .kab-answer[data-tone="warn"] {
+  border-left-color: #d89e00;
+}
+
+#kab-root .kab-heading {
+  font-size: 12px;
+  font-weight: 700;
+  color: #6e6e73;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+#kab-root .kab-question {
+  margin-top: 2px;
+  font-weight: 600;
+}
+
+#kab-root .kab-intro {
+  margin-top: 8px;
+  font-size: 13px;
+  color: #3a3a3c;
+}
+
+#kab-root .kab-lines {
+  display: block;
+  margin-top: 6px;
+}
+
+#kab-root .kab-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+#kab-root .kab-badge {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+}
+
+#kab-root .kab-badge svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+}
+
+#kab-root .kab-badge-plain {
+  background: #864cbf;
+  color: #fff;
+  font-size: 13px;
+}
+
+#kab-root .kab-num {
+  flex: none;
+}
+
+#kab-root .kab-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+#kab-root .kab-source {
+  margin-top: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #3a3a3c;
+}
+
+#kab-root .kab-answer[data-tone="ai"] .kab-source {
+  color: #0d4f9e;
+}
+
+#kab-root .kab-answer[data-tone="quiz"] .kab-source {
+  color: #1d6a09;
+}
+
+#kab-root .kab-notes {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+  color: #48484a;
+}
+
+#kab-root .kab-notes li {
+  margin-top: 2px;
+}
+
+#kab-root .kab-timing {
+  margin-top: 6px;
+  font-size: 11px;
+  color: #8e8e93;
+}
+
+#kab-root .kab-score {
+  margin-top: 8px;
+  font-size: 12px;
+  color: #d9c8ff;
+}
+
+/* ---- Sections ---- */
+
+#kab-root .kab-section {
+  display: block;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+#kab-root .kab-title {
+  margin-bottom: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #d9c8ff;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+#kab-root .kab-current {
+  display: block;
+  margin-bottom: 4px;
+}
+
+#kab-root .kab-current-title {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+#kab-root .kab-current-meta {
+  font-size: 12px;
+  color: #d9c8ff;
+}
+
+#kab-root .kab-link {
+  color: #ffd54f;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+#kab-root .kab-search {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px;
+}
+
+#kab-root .kab-query {
+  width: 100%;
+  padding: 7px 9px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 8px;
+  background: #fff;
+  color: #1d1d1f;
+}
+
+#kab-root .kab-button {
+  padding: 7px 12px;
+  border-radius: 8px;
+  background: #ffd54f;
+  color: #26104d;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+#kab-root .kab-results {
+  display: block;
+  margin-top: 6px;
+}
+
+#kab-root .kab-result-list {
+  display: block;
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+#kab-root .kab-result {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: 4px;
+  padding: 6px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+#kab-root .kab-result:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+#kab-root .kab-cover {
+  flex: none;
+  width: 48px;
+  height: 27px;
+  border-radius: 4px;
+  object-fit: cover;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  max-width: none;
+}
+
+#kab-root .kab-result-words {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+#kab-root .kab-result-title {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+#kab-root .kab-result-meta {
+  font-size: 12px;
+  color: #d9c8ff;
+}
+
+#kab-root .kab-muted {
+  font-size: 12px;
+  color: #d9c8ff;
+}
+
+#kab-root .kab-error {
+  font-size: 12px;
+  color: #ffb4b4;
+}
+
+/* ---- Settings ---- */
+
+#kab-root .kab-switch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  cursor: pointer;
+}
+
+#kab-root .kab-switch input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+
+#kab-root .kab-track {
+  flex: none;
+  position: relative;
+  display: inline-block;
+  width: 34px;
+  height: 20px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.25);
+  transition: background 0.15s;
+}
+
+#kab-root .kab-track::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.15s;
+}
+
+#kab-root .kab-switch input:checked + .kab-track {
+  background: #26890c;
+}
+
+#kab-root .kab-switch input:checked + .kab-track::after {
+  transform: translateX(14px);
+}
+
+#kab-root .kab-switch input:focus-visible + .kab-track {
+  outline: 2px solid #ffd54f;
+  outline-offset: 2px;
+}
+
+#kab-root .kab-dim {
+  opacity: 0.5;
+}
+
+#kab-root .kab-delay {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin: 6px 0 0 42px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+#kab-root.kab-manual .kab-delay {
+  display: none;
+}
+
+#kab-root .kab-nowrap {
+  white-space: nowrap;
+}
+
+#kab-root .kab-delay input {
+  width: 58px;
+  padding: 3px 5px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 6px;
+  background: #fff;
+  color: #1d1d1f;
+  font-size: 13px;
+}
+
+#kab-root .kab-ai-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: #d9c8ff;
+}

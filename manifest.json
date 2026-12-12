@@ -1,0 +1,31 @@
+{
+  "manifest_version": 3,
+  "name": "Kahoot Bot",
+  "version": "0.1.0",
+  "description": "Shows the right answer in Kahoot games, from the quiz itself when it can find it, or from Claude.",
+  "minimum_chrome_version": "111",
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://kahoot.it/*"],
+      "js": ["content/socket.js"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": ["https://kahoot.it/*"],
+      "js": ["content/quiz.js", "content/panel.js", "content/main.js"],
+      "css": ["content/panel.css"],
+      "run_at": "document_start"
+    }
+  ],
+  "options_ui": {
+    "page": "options/options.html",
+    "open_in_tab": true
+  },
+  "permissions": ["storage"],
+  "host_permissions": ["https://create.kahoot.it/*", "https://api.anthropic.com/*"]
+}

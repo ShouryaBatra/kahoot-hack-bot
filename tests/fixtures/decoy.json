@@ -1,0 +1,29 @@
+{
+  "uuid": "22222222-2222-4222-8222-222222222222",
+  "title": "Test Quiz: World Capitals (decoy)",
+  "creator": "someone-else",
+  "questions": [
+    {
+      "type": "quiz",
+      "question": "What is the capital of France?",
+      "choices": [
+        { "answer": "Lyon", "correct": false },
+        { "answer": "Paris", "correct": true },
+        { "answer": "Nice", "correct": false },
+        { "answer": "Lille", "correct": false }
+      ],
+      "choiceRange": null
+    },
+    {
+      "type": "quiz",
+      "question": "What is the capital of Italy?",
+      "choices": [
+        { "answer": "Rome", "correct": true },
+        { "answer": "Milan", "correct": false },
+        { "answer": "Turin", "correct": false },
+        { "answer": "Naples", "correct": false }
+      ],
+      "choiceRange": null
+    }
+  ]
+}

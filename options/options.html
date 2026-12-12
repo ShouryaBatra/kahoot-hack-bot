@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Kahoot Bot options</title>
+    <link rel="stylesheet" href="options.css">
+  </head>
+  <body>
+    <main>
+      <h1>Kahoot Bot options</h1>
+
+      <section>
+        <h2>Claude API key</h2>
+        <p>
+          When the bot can't find the quiz on Kahoot, it can ask Claude for the answer. That needs an
+          Anthropic API key: create one under API keys in the Claude Console at
+          <a href="https://platform.claude.com/" target="_blank" rel="noopener">platform.claude.com</a>.
+          Use is billed to your Anthropic account.
+        </p>
+        <form id="key-form">
+          <label for="api-key">API key</label>
+          <div class="row">
+            <input id="api-key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-…">
+            <button type="submit">Save</button>
+          </div>
+          <div class="row">
+            <button type="button" id="test-key" class="secondary">Test the key</button>
+            <button type="button" id="remove-key" class="secondary">Remove the key</button>
+          </div>
+          <p id="key-status" class="status" role="status"></p>
+        </form>
+        <p class="small">
+          The key is stored only in this browser's extension storage. Only the extension's background
+          worker reads it, to call api.anthropic.com. It is never put into the Kahoot page.
+        </p>
+      </section>
+
+      <section>
+        <h2>AI</h2>
+        <label class="check"><input type="checkbox" data-setting="useAI"> Ask the AI when no quiz is found</label>
+        <label class="check"><input type="checkbox" data-setting="aiFirst"> Use the AI even with a quiz</label>
+        <label class="check"><input type="checkbox" data-setting="smarter"> Smarter AI</label>
+        <table>
+          <thead><tr><th></th><th>Model</th><th>About per question</th><th>About per 15-question game</th></tr></thead>
+          <tbody>
+            <tr><td>Normal</td><td>Claude Haiku 5.5</td><td>$0.00003</td><td>$0.0004</td></tr>
+            <tr><td>Smarter</td><td>Claude Sonnet 5.5</td><td>$0.0005</td><td>$0.008</td></tr>
+          </tbody>
+        </table>
+        <p class="small">
+          Estimates from Anthropic's published prices; questions with pictures cost a little more. Smarter
+          knows more obscure facts but answers more slowly. Answers are remembered, so a question seen before
+          costs nothing.
+        </p>
+        <p class="small">
+          "Use the AI even with a quiz" shows and clicks the AI's answer even when the bot has found the
+          quiz, or you picked it. The quiz's answer appears under it as a check, and is used only if the
+          AI can't answer. The AI can be wrong, so this gets more questions wrong than the quiz would.
+        </p>
+        <p class="small">
+          What's sent: the question, its choices and its picture go to Anthropic. The question's text goes to
+          Kahoot's public quiz search, to find the quiz.
+        </p>
+      </section>
+
+      <section>
+        <h2>Troubleshooting</h2>
+        <label class="check"><input type="checkbox" data-setting="debug"> Log game messages and timings to the console</label>
+        <p class="small">Open the Kahoot tab's developer tools (Console) to see them.</p>
+        <button type="button" id="forget" class="secondary">Forget remembered answers</button>
+        <p id="forget-status" class="status" role="status"></p>
+      </section>
+    </main>
+    <script src="options.js"></script>
+  </body>
+</html>

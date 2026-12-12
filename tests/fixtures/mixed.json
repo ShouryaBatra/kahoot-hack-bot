@@ -1,0 +1,107 @@
+{
+  "uuid": "11111111-1111-4111-8111-111111111111",
+  "title": "Test Quiz: Everything Mixed",
+  "creator": "tester",
+  "questions": [
+    { "type": "content", "question": "Welcome to the test!", "choices": [], "choiceRange": null },
+    {
+      "type": "quiz",
+      "question": "What is the capital of <b>France</b>?",
+      "choices": [
+        { "answer": "Berlin", "correct": false },
+        { "answer": "Paris", "correct": true },
+        { "answer": "Rome", "correct": false },
+        { "answer": "Madrid", "correct": false }
+      ],
+      "choiceRange": null
+    },
+    {
+      "type": "quiz",
+      "question": "The sun is a star.",
+      "choices": [
+        { "answer": "True", "correct": true },
+        { "answer": "False", "correct": false }
+      ],
+      "choiceRange": null
+    },
+    {
+      "type": "multiple_select_quiz",
+      "question": "Which of these are primary colours of light?",
+      "choices": [
+        { "answer": "Red", "correct": true },
+        { "answer": "Yellow", "correct": false },
+        { "answer": "Blue", "correct": true },
+        { "answer": "Green", "correct": true }
+      ],
+      "choiceRange": null
+    },
+    {
+      "type": "jumble",
+      "question": "Order these from smallest to largest",
+      "choices": [
+        { "answer": "1", "correct": false },
+        { "answer": "10", "correct": false },
+        { "answer": "100", "correct": false },
+        { "answer": "1000", "correct": false }
+      ],
+      "choiceRange": null
+    },
+    {
+      "type": "open_ended",
+      "question": "Type the chemical symbol for gold",
+      "choices": [
+        { "answer": "Au", "correct": true },
+        { "answer": "AU", "correct": true }
+      ],
+      "choiceRange": null
+    },
+    {
+      "type": "slider",
+      "question": "How many legs does a spider have?",
+      "choices": [],
+      "choiceRange": { "start": 0, "end": 20, "step": 1, "correct": 8, "tolerance": 0 }
+    },
+    {
+      "type": "survey",
+      "question": "Did you enjoy this quiz?",
+      "choices": [
+        { "answer": "Yes", "correct": true },
+        { "answer": "No", "correct": true }
+      ],
+      "choiceRange": null
+    },
+    {
+      "type": "quiz",
+      "question": "Whose logo is this?",
+      "choices": [
+        { "answer": "Apple", "correct": false },
+        { "answer": "Nike", "correct": true },
+        { "answer": "Adidas", "correct": false },
+        { "answer": "Puma", "correct": false }
+      ],
+      "choiceRange": null
+    },
+    {
+      "type": "quiz",
+      "question": "Whose logo is this?",
+      "choices": [
+        { "answer": "Heinz", "correct": true },
+        { "answer": "Ikea", "correct": false },
+        { "answer": "Chanel", "correct": false },
+        { "answer": "Lego", "correct": false }
+      ],
+      "choiceRange": null
+    },
+    {
+      "type": "quiz",
+      "question": "Which of these is a prime number?",
+      "choices": [
+        { "answer": "4", "correct": false },
+        { "answer": "7", "correct": true },
+        { "answer": "9", "correct": false },
+        { "answer": "11", "correct": true }
+      ],
+      "choiceRange": null
+    }
+  ]
+}

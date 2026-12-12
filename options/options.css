@@ -1,0 +1,152 @@
+:root {
+  color-scheme: light dark;
+  --accent: #46178f;
+  --muted: #6e6e73;
+  --good: #1d6a09;
+  --bad: #c0172f;
+}
+
+body {
+  margin: 0;
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: #f5f3fa;
+  color: #1d1d1f;
+}
+
+main {
+  max-width: 640px;
+  margin: 32px auto;
+  padding: 0 20px 40px;
+}
+
+h1 {
+  font-size: 24px;
+  color: var(--accent);
+}
+
+h2 {
+  margin-top: 0;
+  font-size: 17px;
+}
+
+section {
+  margin-top: 16px;
+  padding: 16px 20px;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+
+label {
+  font-weight: 600;
+}
+
+.row {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+input[type="password"] {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid #c7c7cc;
+  border-radius: 8px;
+  font: inherit;
+}
+
+button {
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button.secondary {
+  background: #ece6f7;
+  color: var(--accent);
+}
+
+.check {
+  display: block;
+  margin-top: 6px;
+  font-weight: 500;
+}
+
+.status {
+  min-height: 1.5em;
+  margin: 8px 0 0;
+  font-size: 14px;
+}
+
+.status[data-kind="good"] {
+  color: var(--good);
+}
+
+.status[data-kind="error"] {
+  color: var(--bad);
+}
+
+.small {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+table {
+  margin-top: 10px;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+th,
+td {
+  padding: 4px 10px 4px 0;
+  text-align: left;
+}
+
+th {
+  font-weight: 600;
+  color: var(--muted);
+}
+
+a {
+  color: var(--accent);
+}
+
+@media (prefers-color-scheme: dark) {
+  body {
+    background: #1c1a22;
+    color: #f2f2f7;
+  }
+
+  section {
+    background: #2a2633;
+    box-shadow: none;
+  }
+
+  h1,
+  a {
+    color: #c7a8ff;
+  }
+
+  input[type="password"] {
+    background: #1c1a22;
+    color: #f2f2f7;
+    border-color: #48484a;
+  }
+
+  button.secondary {
+    background: #3a3346;
+    color: #e1d4ff;
+  }
+
+  .small,
+  th {
+    color: #aeaeb2;
+  }
+}
